@@ -2,7 +2,7 @@
 
 I developed a specialized solution for version-controlling my resume, aiming to generate a unique version for each job application using a customizable template without the need to manually create a new file for each implementation. Furthermore, I sought to automate the process of delivering these templates and add linting features to ensure consistency and high-quality output.
 
-To achieve this, I created a solution that enables the creation of specific LaTeX templates that can be customized using LaTeX macros. I developed a utility, [gen.sh](https://github.com/Euvaz/Resume-Generator-Latex/blob/main/gen.sh), that performs effective substitution of these macros.
+To achieve this, I created a solution that enables the creation of specific LaTeX templates that can be customized using LaTeX macros. I developed a utility, [gen.sh](https://github.com/Euvaz/Resume-Generator-Latex/blob/master/gen.sh), that performs effective substitution of these macros.
 
 To ensure quality and consistency in the resume generation process, I utilized the powerful CI/CD capabilities of [GitHub Actions](https://github.com/features/actions). This allows for automatic linting of new pull requests and the automatic compilation and delivery of a new =Artifact.tar.gz= to my self-hosted MinIO instance upon pushes to the main branch.
 
@@ -30,7 +30,7 @@ pre         # TeX files which define unique macros
 This project can be utilized in two ways:
 
 1. Automation: GitHub Actions
-2. Manual: Executing the script and compiling the PDF(s)
+2. Manual: Building the PDF(s) in a container
 
 ### Automation
 
@@ -45,23 +45,19 @@ Automation will require the following action repository secrets:
 
 ### Manual
 
-Manually compiling resume PDFs can be done by first generating all merge files via `gen.sh`:
+The `Containerfile` provides every build dependency, with XeLaTeX, the fonts, SOPS, and `yq` pinned to exact versions.
+Only Podman and the age private key are required on the host.
+
+Build the image:
 
 ```shell
-$ ./gen.sh
-[INFO] MERGING: DOCUMENT=./doc/Resume.tex MACRO=./pre/Amazon.sops.yaml MERGE=./out/merge/Amazon-Resume.tex
-[INFO] MERGING: DOCUMENT=./doc/Resume.tex MACRO=./pre/Google.sops.yaml MERGE=./out/merge/Google-Resume.tex
-[INFO] MERGING: DOCUMENT=./doc/Resume.tex MACRO=./pre/Microsoft.sops.yaml MERGE=./out/merge/Microsoft-Resume.tex
+podman build -t resume-generator .
 ```
 
-Then compiling all merge files located in `./out/merge/` via `xelatex`:
+Then generate a PDF in `./out/pdf/` for every combination of template and macro file:
 
 ```shell
-$ xelatex -output-directory ./out/pdf/ ./out/merge/*.tex
+podman run --rm -i --network none -v "$PWD:/src:Z" resume-generator < ~/.config/age/keys.txt
 ```
 
-Optionally, an individual PDF can also be generated:
-
-```shell
-$ xelatex -output-directory ./out/pdf/ ./out/merge/Google-Resume.tex
-```
+The key is read from standard input, and the decrypted TeX files are held in memory, so neither is written to the repository.
