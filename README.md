@@ -4,7 +4,8 @@ I developed a specialized solution for version-controlling my resume, aiming to 
 
 To achieve this, I created a solution that enables the creation of specific LaTeX templates that can be customized using LaTeX macros. I developed a utility, [gen.sh](https://github.com/Euvaz/Resume-Generator-Latex/blob/master/gen.sh), that performs effective substitution of these macros.
 
-To ensure quality and consistency in the resume generation process, I utilized the powerful CI/CD capabilities of [GitHub Actions](https://github.com/features/actions). This allows for automatic linting of new pull requests and the automatic compilation and delivery of a new =Artifact.tar.gz= to my self-hosted MinIO instance upon pushes to the main branch.
+To ensure quality and consistency, [GitHub Actions](https://github.com/features/actions) lints the repository and builds every PDF for each pull request, and again after relevant changes reach the `master` branch.
+The PDFs contain personal details, so the workflows never publish them.
 
 ## Overview
 
@@ -34,14 +35,11 @@ This project can be utilized in two ways:
 
 ### Automation
 
-Automation will require the following action repository secrets:
+The workflows require the following repository secret:
 
-| Name                  | Description                                   | Example                      |
-| --------------------- | --------------------------------------------- | ---------------------------- |
-| AGE_SECRET_KEY        | Age private key for SOPS decryption of macros | AGE-SECRET-KEY-...           |
-| AWS_ACCESS_KEY_ID     | AWS Access Key ID                             | abcdef132456                 |
-| AWS_SECRET_ACCESS_KEY | AWS Secret Access Key                         | abcdef123456                 |
-| AWS_S3_ENDPOINT       | AWS S3 Endpoint                               | http(s)://s3.domain.tld:9000 |
+| Name           | Description                                   | Example            |
+| -------------- | --------------------------------------------- | ------------------ |
+| AGE_SECRET_KEY | Age private key for SOPS decryption of macros | AGE-SECRET-KEY-... |
 
 ### Manual
 

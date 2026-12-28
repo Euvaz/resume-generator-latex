@@ -1,0 +1,22 @@
+---
+name: Build
+description: Compiles LaTeX documents in the container
+
+inputs:
+  sops-key:
+    description: SOPS private key
+    required: true
+
+runs:
+  using: composite
+
+  steps:
+    - name: Compile LaTeX documents
+      shell: bash
+      run: |-
+        podman build --tag resume-generator .
+        printf "%s\n" "${SOPS_AGE_KEY}" \
+          | podman run --rm --interactive --network none \
+            --volume "${PWD}:/src:Z" resume-generator
+      env:
+        SOPS_AGE_KEY: ${{ inputs.sops-key }}
