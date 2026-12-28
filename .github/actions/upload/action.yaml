@@ -3,6 +3,9 @@ name: Upload
 description: Compiles and uploads LaTeX documents
 
 inputs:
+  sops-key:
+    description: SOPS private key
+    required: true
   aws-access-key-id:
     description: AWS Access Key ID
     required: true
@@ -17,13 +20,15 @@ runs:
   using: composite
 
   steps:
-    - name: Compile LaTeX document
-      uses: xu-cheng/latex-action@e2f99d4b3685b0da93f97e1b86ad8fab81105098 # v3
-      with:
-        root_file: ./out/merge/*.tex
-        working_directory: ./
-        args: -output-directory=./out/pdf/
-        latexmk_use_xelatex: true
+    - name: Compile LaTeX documents
+      shell: bash
+      run: |-
+        podman build --tag resume-generator .
+        printf "%s\n" "${SOPS_AGE_KEY}" \
+          | podman run --rm --interactive --network none \
+            --volume "${PWD}:/src:Z" resume-generator
+      env:
+        SOPS_AGE_KEY: ${{ inputs.sops-key }}
 
     - name: Compress Artifact(s)
       shell: bash
@@ -34,7 +39,9 @@ runs:
     - name: Upload to Private Artifact Repository
       shell: bash
       run: |-
-        aws --endpoint-url ${{ inputs.aws-s3-endpoint }} s3 sync ./out/pdf/ s3://workflow-artifacts/texcv --exclude="*" --include="Artifact.tar.gz"
+        aws --endpoint-url ${{ inputs.aws-s3-endpoint }} \
+          s3 sync ./out/pdf/ s3://workflow-artifacts/texcv \
+          --exclude="*" --include="Artifact.tar.gz"
       env:
         AWS_ACCESS_KEY_ID: ${{ inputs.aws-access-key-id }}
         AWS_SECRET_ACCESS_KEY: ${{ inputs.aws-secret-access-key }}

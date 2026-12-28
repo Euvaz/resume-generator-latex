@@ -6,8 +6,11 @@ on:
     branches:
       - master
     paths:
+      - "Containerfile"
+      - "build.sh"
       - "def/*"
       - "doc/*"
+      - "gen.sh"
       - "pre/*"
 
 permissions:
