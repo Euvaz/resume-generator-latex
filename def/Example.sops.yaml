@@ -2,18 +2,25 @@ macros: |
     \providecommand{\appfirstname}{John}
     \providecommand{\applastname}{Doe}
     \providecommand{\appgithuburl}{\href{https://github.com/JohnDoe}{github.com/JohnDoe}}
-    \providecommand{\applinkedinurl}{\href{https://www.linkedin.com/in/JohnDoe/}{linkedin.com/in/JohnDoe}}
     \providecommand{\appcellphone}{\href{tel:11234567890}{+1 123-456-7890}}
     \providecommand{\appemail}{\href{mailto:johndoe@example.com}{johndoe@example.com}}
-    \providecommand{\appaddress}{%
-      123 Street Way \par
-      City, ST 12345 \par
-      APT 123
-    }
+    \providecommand{\appaddress}{City, ST}
+    \providecommand{\appheadline}{Job Title}
     \providecommand{\appsynopsis}{
       Someone who definitely knows what they are doing, and should be hired post-haste.
     }
-
+    \providecommand{\appexperience}{
+      \appjob{Job Title}{Company}{City, ST}{Jan 2024 -- Present}
+      \begin{itemize}
+        \item Accomplishment 1
+        \item Accomplishment 2
+      \end{itemize}
+    }
+    \providecommand{\appprojects}{
+      \begin{itemize}
+        \item \textbf{Project 1}: Description
+      \end{itemize}
+    }
     \providecommand{\apptechnicalskills}{
       \item \textbf{Category 1:} Item 1, Item 2, Item 3
       \item \textbf{Category 2:} Item 1, Item 2, Item 3
