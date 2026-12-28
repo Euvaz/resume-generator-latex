@@ -7,6 +7,7 @@ on:
     branches:
       - master
     paths:
+      - ".github/**"
       - "Containerfile"
       - "build.sh"
       - "def/*"
@@ -40,17 +41,14 @@ jobs:
         with:
           token: "${{ secrets.GITHUB_TOKEN }}"
 
-  upload:
+  build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Upload
-        uses: ./.github/actions/upload
+      - name: Build
+        uses: ./.github/actions/build
         with:
           sops-key: "${{ secrets.AGE_SECRET_KEY }}"
-          aws-access-key-id: "${{ secrets.AWS_ACCESS_KEY_ID }}"
-          aws-secret-access-key: "${{ secrets.AWS_SECRET_ACCESS_KEY }}"
-          aws-s3-endpoint: "${{ secrets.AWS_S3_ENDPOINT }}"
