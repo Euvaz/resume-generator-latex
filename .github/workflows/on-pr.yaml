@@ -22,11 +22,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Decrypt
-        uses: ./.github/actions/decrypt-sops
-        with:
-          sops-key: "${{ secrets.AGE_SECRET_KEY }}"
-
       - name: Lint
         uses: ./.github/actions/lint
         with:
