@@ -4,15 +4,26 @@ name: On Pull Request
 on:
   pull_request:
     branches:
-      - main
+      - master
     paths:
+      - "Containerfile"
+      - "build.sh"
       - "def/*"
       - "doc/*"
+      - "gen.sh"
       - "pre/*"
+
+permissions:
+  contents: read
 
 jobs:
   lint:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      statuses: write
 
     steps:
       - name: Checkout

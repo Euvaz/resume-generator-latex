@@ -5,15 +5,26 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - main
+      - master
     paths:
+      - "Containerfile"
+      - "build.sh"
       - "def/*"
       - "doc/*"
+      - "gen.sh"
       - "pre/*"
+
+permissions:
+  contents: read
 
 jobs:
   lint:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      statuses: write
 
     steps:
       - name: Checkout
@@ -36,14 +47,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Decrypt
-        uses: ./.github/actions/decrypt-sops
-        with:
-          sops-key: "${{ secrets.AGE_SECRET_KEY }}"
-
       - name: Upload
         uses: ./.github/actions/upload
         with:
+          sops-key: "${{ secrets.AGE_SECRET_KEY }}"
           aws-access-key-id: "${{ secrets.AWS_ACCESS_KEY_ID }}"
           aws-secret-access-key: "${{ secrets.AWS_SECRET_ACCESS_KEY }}"
           aws-s3-endpoint: "${{ secrets.AWS_S3_ENDPOINT }}"
