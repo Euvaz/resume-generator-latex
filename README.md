@@ -1,49 +1,36 @@
 # Resume Generator
 
-I developed a specialized solution for version-controlling my resume, aiming to generate a unique version for each job application using a customizable template without the need to manually create a new file for each implementation. Furthermore, I sought to automate the process of delivering these templates and add linting features to ensure consistency and high-quality output.
+Resume Generator builds tailored resumes and cover letters from LaTeX templates and encrypted content.
+Each job application needs only one small file, because everything else comes from a shared base.
 
-To achieve this, I created a solution that enables the creation of specific LaTeX templates that can be customized using LaTeX macros. I developed a utility, [gen.sh](https://github.com/Euvaz/Resume-Generator-Latex/blob/master/gen.sh), that performs effective substitution of these macros.
-
-To ensure quality and consistency, [GitHub Actions](https://github.com/features/actions) lints the repository and builds every PDF for each pull request, and again after relevant changes reach the `master` branch.
-The PDFs contain personal details, so the workflows never publish them.
+- **Private content in a public repository:** [SOPS](https://github.com/getsops/sops) and [age](https://github.com/FiloSottile/age) encrypt the resume text.
+  Decrypted files stay in memory during a build.
+- **Reproducible builds:** The `Containerfile` pins TeX Live, the fonts, SOPS, and `yq` to exact versions, and pins every base image by digest.
+- **Offline rendering:** The container needs no network access to generate a PDF.
+- **Continuous integration:** GitHub Actions lints the repository and builds every PDF for each pull request.
+  The PDFs contain personal details, so the workflows never publish them.
 
 ## Overview
 
-- [Repository Structure](https://github.com/euvaz/resume-generator-latex#-repository-structure)
-- [Usage](https://github.com/euvaz/resume-generator-latex#usage)
-    - [Automation](https://github.com/euvaz/resume-generator-latex#automation)
-    - [Manual](https://github.com/euvaz/resume-generator-latex#manual)
+- [How it works](#how-it-works)
+- [Usage](#usage)
+- [Tailoring an application](#tailoring-an-application)
+- [Using your own content](#using-your-own-content)
+- [Automation](#automation)
+- [Repository structure](#repository-structure)
 
-## 📂 Repository structure
+## How it works
 
-```
-def         # TeX files which define base macros
-doc         # TeX templates
-fonts       # Font directory
-out/        # Output directory
-├── merge   # Merged TeX files, source files for PDFs
-└── pdf     # PDF output
-pre         # TeX files which define unique macros
-```
+For every combination of template (`doc/`) and application (`pre/`), `gen.sh` joins three parts into one LaTeX file:
+
+1. The base macros in `def/Default.sops.yaml` (e.g., name, experience, and skills).
+2. The application macros in `pre/<application>.sops.yaml` (e.g., the company and the hiring manager).
+3. The template in `doc/`, which arranges the macros on the page.
+
+XeLaTeX then compiles each file to `out/pdf/<application>-<template>.pdf`.
 
 ## Usage
 
-This project can be utilized in two ways:
-
-1. Automation: GitHub Actions
-2. Manual: Building the PDF(s) in a container
-
-### Automation
-
-The workflows require the following repository secret:
-
-| Name           | Description                                   | Example            |
-| -------------- | --------------------------------------------- | ------------------ |
-| AGE_SECRET_KEY | Age private key for SOPS decryption of macros | AGE-SECRET-KEY-... |
-
-### Manual
-
-The `Containerfile` provides every build dependency, with XeLaTeX, the fonts, SOPS, and `yq` pinned to exact versions.
 Only Podman and the age private key are required on the host.
 
 Build the image:
@@ -52,10 +39,53 @@ Build the image:
 podman build -t resume-generator .
 ```
 
-Then generate a PDF in `./out/pdf/` for every combination of template and macro file:
+Generate every PDF:
 
 ```shell
 podman run --rm -i --network none -v "$PWD:/src:Z" resume-generator < ~/.config/age/keys.txt
 ```
 
-The key is read from standard input, and the decrypted TeX files are held in memory, so neither is written to the repository.
+The key is read from standard input and is never written to the repository.
+
+## Tailoring an application
+
+Create `pre/<application>.sops.yaml` with the `sops` command, which encrypts the file when you save it:
+
+```shell
+sops pre/<application>.sops.yaml
+```
+
+Define the macros under one `macros` key.
+Use `\providecommand` for a new macro, and `\renewcommand` to replace a base macro:
+
+```yaml
+macros: |
+  \renewcommand{\appheadline}{Platform Engineer}
+```
+
+## Using your own content
+
+1. Replace the age recipients in `.sops.yaml` with your own public key.
+2. Replace `def/Default.sops.yaml` and `pre/Default.sops.yaml` with your own macros.
+   The unencrypted `def/Example.sops.yaml` shows the format.
+3. Change the templates in `doc/` if you want a different layout.
+
+## Automation
+
+The workflows require one repository secret:
+
+| Name             | Description                           | Example              |
+|------------------|---------------------------------------|----------------------|
+| `AGE_SECRET_KEY` | Age private key that decrypts content | `AGE-SECRET-KEY-...` |
+
+## Repository structure
+
+```text
+def/           # Base macros, shared by every application
+doc/           # LaTeX templates
+pre/           # Macros for each application
+out/pdf/       # Generated PDFs, ignored by Git
+gen.sh         # Joins the macros and templates
+build.sh       # Decrypts, generates, and compiles inside the container
+Containerfile  # Pinned build environment
+```
